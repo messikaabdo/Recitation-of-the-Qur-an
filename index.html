@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>رتل قرآنك - المنصة المتكاملة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --main-bg: #f8fafc; --emerald-dark: #064e3b; --gold: #c5a059; }
+        body { font-family: 'Tajawal', sans-serif; background: var(--main-bg); -webkit-tap-highlight-color: transparent; }
+        .quran-font { font-family: 'Amiri', serif; line-height: 1.8; }
+        .active-tab { color: var(--gold); border-top: 3px solid var(--gold); }
+        .btn-touch:active { transform: scale(0.97); transition: 0.1s; }
+        .safe-area-bottom { padding-bottom: 140px; }
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid var(--gold); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="bg-[#064e3b] text-white p-5 sticky top-0 z-40 rounded-b-3xl shadow-lg">
+        <div class="flex justify-between items-center">
+            <h1 class="text-2xl font-bold quran-font text-[#c5a059]">رتل قرآنك</h1>
+            <div id="time-display" class="text-xs opacity-80 font-light"></div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 pt-6 safe-area-bottom">
+        <section id="section-quran" class="content-section">
+            <div class="bg-white p-4 rounded-2xl mb-6 shadow-sm border border-gray-100">
+                <select id="reciterSelect" class="w-full p-3 rounded-xl bg-gray-50 border-none focus:ring-2 focus:ring-emerald-500 mb-3 text-sm"></select>
+                <input type="text" id="searchInput" placeholder="ابحث عن سورة..." class="w-full p-3 rounded-xl bg-gray-50 border-none text-sm outline-none">
+            </div>
+            <div id="surahContainer" class="grid grid-cols-1 gap-3"></div>
+        </section>
+
+        <section id="section-hadith" class="content-section hidden">
+            <h2 class="text-xl font-bold text-emerald-900 mb-4 px-2">الأربعين النووية</h2>
+            <div id="hadithContainer" class="space-y-4"></div>
+        </section>
+
+        <section id="section-azkar" class="content-section hidden">
+            <div class="grid grid-cols-2 gap-3 mb-6">
+                <button onclick="renderAzkar('morning')" class="btn-touch bg-emerald-700 text-white p-4 rounded-2xl text-sm shadow-md">☀️ الصباح</button>
+                <button onclick="renderAzkar('evening')" class="btn-touch bg-[#042f24] text-white p-4 rounded-2xl text-sm shadow-md">🌙 المساء</button>
+                <button onclick="renderAzkar('after_prayer')" class="btn-touch bg-gold text-white p-4 rounded-2xl text-sm shadow-md">📿 بعد الصلاة</button>
+                <button onclick="renderAzkar('sleep')" class="btn-touch bg-slate-800 text-white p-4 rounded-2xl text-sm shadow-md">🛌 النوم</button>
+            </div>
+            <div id="azkarContainer" class="space-y-3"></div>
+        </section>
+    </main>
+
+    <div id="player" class="fixed bottom-20 left-4 right-4 bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl p-5 border border-gold transform translate-y-[250%] transition-transform duration-500 z-50">
+        <div class="flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div class="flex-1">
+                    <h4 id="playerTitle" class="font-bold text-emerald-900 text-sm truncate">اسم السورة</h4>
+                    <p id="playerReciterSub" class="text-[10px] text-gray-500">القارئ</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button id="downloadCurrentBtn" class="text-emerald-700 p-2 bg-emerald-50 rounded-full btn-touch">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    </button>
+                    <button onclick="closePlayer()" class="text-gray-300">✕</button>
+                </div>
+            </div>
+            
+            <div class="flex items-center justify-center gap-8">
+                <button onclick="seek(-10)" class="btn-touch text-emerald-800"><svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14v-2.798l5.445 3.63A1 1 0 0017 14V6a1 1 0 00-1.555-.832L10 8.798V6a1 1 0 00-1.555-.832l-6 4a1 1 0 000 1.664l6 4z"/></svg></button>
+                <button id="mainPlayBtn" onclick="togglePlay()" class="btn-touch w-14 h-14 bg-emerald-800 text-white rounded-full flex items-center justify-center shadow-xl">
+                    <svg id="playIcon" class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/></svg>
+                </button>
+                <button onclick="seek(10)" class="btn-touch text-emerald-800"><svg class="w-8 h-8" fill="currentColor" viewBox="0 0 20 20"><path d="M11.555 14.832A1 1 0 0010 14V6a1 1 0 001.555-.832l6 4a1 1 0 000 1.664l-6 4zM4.555 14.832A1 1 0 003 14V6a1 1 0 001.555-.832l6 4a1 1 0 000 1.664l-6 4z"/></svg></button>
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-gray-400 font-mono">
+                    <span id="currentTime">00:00</span>
+                    <span id="totalTime">00:00</span>
+                </div>
+                <div id="progressContainer" class="h-2 bg-gray-100 rounded-full cursor-pointer overflow-hidden">
+                    <div id="progress" class="bg-emerald-600 h-full w-0 transition-all duration-300"></div>
+                </div>
+            </div>
+        </div>
+        <audio id="audioElement" class="hidden"></audio>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 flex justify-around items-center py-4 z-40 shadow-2xl">
+        <button onclick="showPage('quran')" id="tab-quran" class="active-tab flex flex-col items-center gap-1"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg><span class="text-[10px]">القرآن</span></button>
+        <button onclick="showPage('hadith')" id="tab-hadith" class="flex flex-col items-center gap-1 text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l4 4v10a2 2 0 01-2 2z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 4v4h4"/></svg><span class="text-[10px]">الأحاديث</span></button>
+        <button onclick="showPage('azkar')" id="tab-azkar" class="flex flex-col items-center gap-1 text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg><span class="text-[10px]">الأذكار</span></button>
+    </nav>
+
+    <script>
+        const audio = document.getElementById('audioElement');
+        let allSurahs = [];
+        let currentReciter = null;
+
+        // --- تهيئة البيانات ---
+        async function init() {
+            try {
+                const resR = await fetch("https://mp3quran.net/api/v3/reciters?language=ar");
+                const dataR = await resR.json();
+                const sel = document.getElementById('reciterSelect');
+                sel.innerHTML = dataR.reciters.slice(0, 50).map(r => `<option value="${r.id}" data-srv="${r.moshaf[0].server}" data-list="${r.moshaf[0].surah_list}">${r.name}</option>`).join('');
+                
+                const resS = await fetch("https://api.alquran.cloud/v1/surah");
+                const dataS = await resS.json();
+                allSurahs = dataS.data;
+                
+                sel.onchange = updateView;
+                updateView();
+                renderHadiths();
+                
+                setInterval(() => {
+                    document.getElementById('time-display').innerText = new Date().toLocaleTimeString('ar-SA', {hour:'2-digit', minute:'2-digit'});
+                }, 1000);
+            } catch (e) { alert("يرجى التأكد من الاتصال بالإنترنت"); }
+        }
+
+        function updateView() {
+            const opt = document.getElementById('reciterSelect').selectedOptions[0];
+            currentReciter = { srv: opt.dataset.srv, list: opt.dataset.list.split(',') };
+            renderSurahs();
+        }
+
+        // --- القرآن الكريم مع ميزة التحميل ---
+        function renderSurahs(f = "") {
+            const container = document.getElementById('surahContainer');
+            container.innerHTML = allSurahs.filter(s => s.name.includes(f) && currentReciter.list.includes(s.number.toString()))
+                .map(s => {
+                    const downloadUrl = `${currentReciter.srv}${s.number.toString().padStart(3,'0')}.mp3`;
+                    return `
+                    <div class="bg-white p-4 rounded-2xl flex justify-between items-center shadow-sm border border-gray-50">
+                        <div class="flex items-center gap-4 flex-1 cursor-pointer btn-touch" onclick="play(${s.number},'${s.name}')">
+                            <span class="text-[10px] bg-emerald-50 text-emerald-700 w-10 h-10 flex items-center justify-center rounded-xl font-bold">${s.number}</span>
+                            <div>
+                                <h3 class="font-bold text-emerald-900 text-sm">${s.name}</h3>
+                                <p class="text-[10px] text-gray-400">آياتها: ${s.numberOfAyahs}</p>
+                            </div>
+                        </div>
+                        <button onclick="downloadFile('${downloadUrl}', '${s.name}')" class="p-3 text-gray-300 hover:text-emerald-600 transition btn-touch">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        </button>
+                    </div>
+                `}).join('');
+        }
+
+        function downloadFile(url, filename) {
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${filename}.mp3`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function play(id, name) {
+            const url = `${currentReciter.srv}${id.toString().padStart(3,'0')}.mp3`;
+            document.getElementById('playerTitle').innerText = name;
+            document.getElementById('playerReciterSub').innerText = document.getElementById('reciterSelect').selectedOptions[0].text;
+            document.getElementById('downloadCurrentBtn').onclick = () => downloadFile(url, name);
+            audio.src = url;
+            audio.play();
+            document.getElementById('player').classList.remove('translate-y-[250%]');
+            updatePlayIcon(true);
+        }
+
+        // --- الأحاديث والأذكار ---
+        function renderHadiths() {
+            const texts = ["إنما الأعمال بالنيات...", "مراتب الدين...", "بني الإسلام على خمس..."];
+            document.getElementById('hadithContainer').innerHTML = texts.map((t, i) => `
+                <div class="bg-white p-5 rounded-2xl border-r-4 border-gold shadow-sm">
+                    <h3 class="font-bold text-emerald-900 mb-2">الحديث ${i+1}</h3>
+                    <p class="quran-font text-gray-700 text-sm bg-gray-50 p-3 rounded-lg">${t}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderAzkar(cat) {
+            const data = { morning: ["أصبحنا وأصبح الملك لله", "يا حي يا قيوم"], evening: ["أمسينا وأمسى الملك لله"] };
+            document.getElementById('azkarContainer').innerHTML = (data[cat] || ["ذكر مبارك..."]).map(z => `
+                <div class="bg-white p-5 rounded-2xl border-l-4 border-emerald-500 shadow-sm" onclick="this.classList.toggle('opacity-50')">
+                    <p class="quran-font text-lg text-gray-800">${z}</p>
+                </div>
+            `).join('');
+        }
+
+        // --- التحكم في المشغل ---
+        function togglePlay() { audio.paused ? (audio.play(), updatePlayIcon(true)) : (audio.pause(), updatePlayIcon(false)); }
+        function updatePlayIcon(play) { document.getElementById('playIcon').innerHTML = play ? `<path d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z"/>` : `<path d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z"/>`; }
+        function seek(s) { audio.currentTime += s; }
+        function showPage(id) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section-' + id).classList.remove('hidden');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-tab', 'text-gray-400'));
+            document.getElementById('tab-' + id).classList.add('active-tab');
+            window.scrollTo(0,0);
+        }
+        function closePlayer() { audio.pause(); document.getElementById('player').classList.add('translate-y-[250%]'); }
+        
+        audio.ontimeupdate = () => {
+            const p = (audio.currentTime / audio.duration) * 100;
+            document.getElementById('progress').style.width = p + "%";
+            document.getElementById('currentTime').innerText = formatTime(audio.currentTime);
+            if(audio.duration) document.getElementById('totalTime').innerText = formatTime(audio.duration);
+        };
+
+        function formatTime(s) { const m = Math.floor(s/60); const sec = Math.floor(s%60); return `${m}:${sec.toString().padStart(2,'0')}`; }
+        document.getElementById('searchInput').oninput = (e) => renderSurahs(e.target.value);
+        
+        init();
+    </script>
+</body>
+</html>
